@@ -1,0 +1,9 @@
+rep_id,name,territory,segment,active
+rep_00,Ana Abbott,NA,mid,True
+rep_01,Ben Brandt,NA,mid,True
+rep_02,Cleo Castro,NA,mid,True
+rep_03,Dev Diaz,NA,smb,True
+rep_04,Edie Eriksen,NA,smb,True
+rep_05,Finn Fox,EMEA,mid,True
+rep_06,Gus Grant,EMEA,smb,True
+rep_07,Hana Hale,NA,mid,False

@@ -1,0 +1,42 @@
+account_id,name,domain,alt_domains,employees,region,industry,owner_id
+acc_000,Alder Labs Inc,alderlabs.example,alderlabs-eu.example,90,NA,fintech,rep_00
+acc_001,Basalt Systems,basaltsystems.example,,1500,NA,logistics,rep_00
+acc_002,"Cobalt Logistics, LLC",cobaltlogistics.example,,90,NA,software,
+acc_003,Driftwood Analytics Inc,driftwoodanalytics.example,,30,NA,software,
+acc_004,Ember Labs,emberlabs.example,,1500,NA,software,rep_00
+acc_005,"Fathom Systems, LLC",fathomsystems.example,,1500,NA,software,rep_05
+acc_006,Granite Logistics,granitelogistics.example,,1500,NA,logistics,
+acc_007,Harbor Analytics,harboranalytics.example,,1500,NA,fintech,rep_07
+acc_008,"Indigo Labs, LLC",indigolabs.example,,4000,NA,software,rep_05
+acc_009,Juniper Systems Inc,junipersystems.example,junipersystems-eu.example,30,EMEA,fintech,rep_01
+acc_010,"Kestrel Logistics, LLC",kestrellogistics.example,,30,EMEA,software,
+acc_011,"Larch Analytics, LLC",larchanalytics.example,,1500,NA,logistics,
+acc_012,"Mesa Labs, LLC",mesalabs.example,,700,NA,logistics,rep_05
+acc_013,Nimbus Systems,nimbussystems.example,,4000,NA,software,rep_07
+acc_014,"Oxbow Logistics, LLC",oxbowlogistics.example,,700,NA,fintech,
+acc_015,Pinyon Analytics Inc,pinyonanalytics.example,,1500,NA,software,
+acc_016,Quarry Labs,quarrylabs.example,,240,NA,logistics,
+acc_017,Ridge Systems,ridgesystems.example,,4000,NA,fintech,
+acc_018,Slate Logistics Inc,slatelogistics.example,slatelogistics-eu.example,4000,NA,fintech,
+acc_019,"Tamarack Analytics, LLC",tamarackanalytics.example,,700,NA,software,rep_07
+acc_020,Alder Systems Inc,aldersystems.example,,4000,EMEA,software,rep_00
+acc_021,"Basalt Logistics, LLC",basaltlogistics.example,,4000,NA,fintech,
+acc_022,Cobalt Analytics Inc,cobaltanalytics.example,,4000,NA,fintech,
+acc_023,Driftwood Labs,driftwoodlabs.example,,700,NA,software,rep_01
+acc_024,Ember Systems Inc,embersystems.example,,30,NA,logistics,rep_03
+acc_025,"Fathom Logistics, LLC",fathomlogistics.example,,90,NA,logistics,
+acc_026,Granite Analytics,graniteanalytics.example,,90,NA,logistics,rep_07
+acc_027,Harbor Labs,harborlabs.example,harborlabs-eu.example,700,EMEA,logistics,
+acc_028,Indigo Systems Inc,indigosystems.example,,4000,NA,software,rep_03
+acc_029,Juniper Logistics,juniperlogistics.example,,90,NA,software,rep_05
+acc_030,Kestrel Analytics,kestrelanalytics.example,,700,EMEA,software,rep_07
+acc_031,Larch Labs Inc,larchlabs.example,,30,NA,logistics,
+acc_032,"Mesa Systems, LLC",mesasystems.example,,1500,NA,software,rep_00
+acc_033,Nimbus Logistics Inc,nimbuslogistics.example,,4000,EMEA,logistics,
+acc_034,Oxbow Analytics Inc,oxbowanalytics.example,,700,NA,logistics,
+acc_035,Pinyon Labs,pinyonlabs.example,,90,NA,software,
+acc_036,Quarry Systems,quarrysystems.example,quarrysystems-eu.example,30,NA,fintech,rep_00
+acc_037,Ridge Logistics,ridgelogistics.example,,30,EMEA,software,rep_01
+acc_038,Slate Analytics Inc,slateanalytics.example,,1500,NA,software,rep_05
+acc_039,"Tamarack Labs, LLC",tamaracklabs.example,,700,NA,fintech,rep_07
+acc_900,Ember Labs,ember-west.example,,1500,NA,software,

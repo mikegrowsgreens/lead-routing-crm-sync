@@ -1,0 +1,123 @@
+lead_id,email,first_name,last_name,company,title,region,employees,source,created_at
+L0000,lena.hale0@cobaltanalytics.example,Lena,Hale,Cobalt Analytics Inc,Student,EMEA,900,content,2026-11-01T00:00:00+00:00
+L0001,cleo.castro1@tamarackanalytics.example,Cleo,Castro,"Tamarack Analytics, LLC",Marketing Manager,NA,900,webinar,2026-11-01T01:00:00+00:00
+L0002,ana.diaz2@newco2.example,Ana,Diaz,Newco 2,CRO,NA,80,demo_request,2026-11-01T02:00:00+00:00
+L0003,june.kaur3@newco3.example,June,Kaur,Newco 3,Account Executive,APAC,300,webinar,2026-11-01T03:00:00+00:00
+L0004,hana.ito4@cobaltanalytics.example,Hana,Ito,Cobalt Analytics Inc,CRO,NA,80,webinar,2026-11-01T04:00:00+00:00
+L0005,milo.lund5@freemail.example,Milo,Lund,Pinyon Analytics Inc,Sales Operations Analyst,APAC,900,content,2026-11-01T05:00:00+00:00
+L0006,ana.eriksen6@basaltsystems.example,Ana,Eriksen,Basalt Systems,Sales Operations Analyst,APAC,300,content,2026-11-01T06:00:00+00:00
+L0007,lena.brandt7@cobaltanalytics.example,Lena,Brandt,Cobalt Analytics Inc,Sales Operations Analyst,EMEA,80,content,2026-11-01T07:00:00+00:00
+L0008,pia.jones8@newco8.example,Pia,Jones,Newco 8,Founder,NA,900,content,2026-11-01T08:00:00+00:00
+L0009,dev.grant9@freemail.example,Dev,Grant,"Fathom Systems, LLC",Sales Operations Analyst,EMEA,80,content,2026-11-01T09:00:00+00:00
+L0010,kofi.brandt10@freemail.example,Kofi,Brandt,Ember Labs,Data Engineer,EMEA,900,demo_request,2026-11-01T10:00:00+00:00
+L0011,finn.castro11@kestrellogistics.example,Finn,Castro,"Kestrel Logistics, LLC",Founder,EMEA,80,content,2026-11-01T11:00:00+00:00
+L0012,edie.ito12@cobaltanalytics.example,Edie,Ito,Cobalt Analytics Inc,VP Revenue Operations,NA,20,webinar,2026-11-01T12:00:00+00:00
+L0013,gus.diaz13@harborlabs.example,Gus,Diaz,Harbor Labs,Sales Operations Analyst,NA,,webinar,2026-11-01T13:00:00+00:00
+L0014,kofi.eriksen14@ridgelogistics.example,Kofi,Eriksen,Ridge Logistics,Head of Sales,NA,300,content,2026-11-01T14:00:00+00:00
+L0015,nia.ito15@ridgelogistics.example,Nia,Ito,Ridge Logistics,Head of Sales,APAC,,demo_request,2026-11-01T15:00:00+00:00
+L0016,finn.jones16@indigosystems.example,Finn,Jones,Indigo Systems Inc,Head of Sales,NA,80,content,2026-11-01T16:00:00+00:00
+L0017,dev.ito17@tamaracklabs.example,Dev,Ito,"Tamarack Labs, LLC",CRO,APAC,,content,2026-11-01T17:00:00+00:00
+L0018,ben.diaz18@granitelogistics.example,Ben,Diaz,Granite Logistics,VP Revenue Operations,NA,,content,2026-11-01T18:00:00+00:00
+L0019,ana.brandt19@pinyonlabs.example,Ana,Brandt,Pinyon Labs,Founder,APAC,,webinar,2026-11-01T19:00:00+00:00
+L0020,omar.ito20@ridgesystems.example,Omar,Ito,Ridge Systems,Student,APAC,80,content,2026-11-01T20:00:00+00:00
+L0021,gus.hale21@pinyonlabs.example,Gus,Hale,Pinyon Labs,RevOps Manager,EMEA,900,content,2026-11-01T21:00:00+00:00
+L0022,hana.grant22@emberlabs.example,Hana,Grant,Ember Labs,Account Executive,NA,80,content,2026-11-01T22:00:00+00:00
+L0023,ivo.castro23@newco23.example,Ivo,Castro,Newco 23,Sales Operations Analyst,NA,900,content,2026-11-01T23:00:00+00:00
+L0024,hana.castro24@freemail.example,Hana,Castro,"Kestrel Logistics, LLC",CRO,EMEA,300,content,2026-11-02T00:00:00+00:00
+L0025,lena.fox25@mesalabs.example,Lena,Fox,"Mesa Labs, LLC",Marketing Manager,NA,300,content,2026-11-02T01:00:00+00:00
+L0026,ana.grant26@indigosystems.example,Ana,Grant,Indigo Systems Inc,Founder,NA,,demo_request,2026-11-02T02:00:00+00:00
+L0027,hana.brandt27@harboranalytics.example,Hana,Brandt,Harbor Analytics,Account Executive,NA,80,content,2026-11-02T03:00:00+00:00
+L0028,nia.kaur28@freemail.example,Nia,Kaur,"Indigo Labs, LLC",Account Executive,EMEA,80,content,2026-11-02T04:00:00+00:00
+L0029,cleo.eriksen29@aldersystems.example,Cleo,Eriksen,Alder Systems Inc,Head of Sales,EMEA,20,content,2026-11-02T05:00:00+00:00
+L0030,cleo.eriksen30@basaltsystems.example,Cleo,Eriksen,Basalt Systems,Sales Operations Analyst,NA,300,demo_request,2026-11-02T06:00:00+00:00
+L0031,ana.fox31@newco31.example,Ana,Fox,Newco 31,Data Engineer,NA,,webinar,2026-11-02T07:00:00+00:00
+L0032,hana.brandt32@newco32.example,Hana,Brandt,Newco 32,Account Executive,NA,80,webinar,2026-11-02T08:00:00+00:00
+L0033,june.ito33@freemail.example,June,Ito,"Tamarack Analytics, LLC",Account Executive,EMEA,,webinar,2026-11-02T09:00:00+00:00
+L0034,lena.abbott34@newco34.example,Lena,Abbott,Newco 34,VP Revenue Operations,NA,20,webinar,2026-11-02T10:00:00+00:00
+L0035,pia.diaz35@newco35.example,Pia,Diaz,Newco 35,RevOps Manager,EMEA,900,content,2026-11-02T11:00:00+00:00
+L0036,june.lund36@mesasystems.example,June,Lund,"Mesa Systems, LLC",Sales Operations Analyst,NA,80,webinar,2026-11-02T12:00:00+00:00
+L0037,lena.abbott37@freemail.example,Lena,Abbott,"Fathom Logistics, LLC",VP Revenue Operations,NA,300,content,2026-11-02T13:00:00+00:00
+L0038,ben.brandt38@freemail.example,Ben,Brandt,"Kestrel Logistics, LLC",Data Engineer,APAC,300,webinar,2026-11-02T14:00:00+00:00
+L0039,ben.hale39@slatelogistics.example,Ben,Hale,Slate Logistics Inc,Account Executive,EMEA,20,content,2026-11-02T15:00:00+00:00
+L0040,kofi.ito40@driftwoodlabs.example,Kofi,Ito,Driftwood Labs,VP Revenue Operations,NA,80,content,2026-11-02T16:00:00+00:00
+L0041,ana.fox41@larchanalytics.example,Ana,Fox,"Larch Analytics, LLC",Student,NA,,webinar,2026-11-02T17:00:00+00:00
+L0042,ana.brandt42@pinyonanalytics.example,Ana,Brandt,Pinyon Analytics Inc,RevOps Manager,NA,900,demo_request,2026-11-02T18:00:00+00:00
+L0043,ana.eriksen43@fathomlogistics.example,Ana,Eriksen,"Fathom Logistics, LLC",Sales Operations Analyst,NA,,webinar,2026-11-02T19:00:00+00:00
+L0044,milo.fox44@freemail.example,Milo,Fox,Slate Analytics Inc,Student,NA,300,webinar,2026-11-02T20:00:00+00:00
+L0045,nia.lund45@freemail.example,Nia,Lund,"Cobalt Logistics, LLC",CRO,NA,,demo_request,2026-11-02T21:00:00+00:00
+L0046,hana.brandt46@ridgelogistics.example,Hana,Brandt,Ridge Logistics,Head of Sales,NA,20,content,2026-11-02T22:00:00+00:00
+L0047,ben.kaur47@indigosystems.example,Ben,Kaur,Indigo Systems Inc,CRO,NA,900,content,2026-11-02T23:00:00+00:00
+L0048,omar.brandt48@alderlabs-eu.example,Omar,Brandt,Alder Labs Inc,CRO,APAC,20,demo_request,2026-11-03T00:00:00+00:00
+L0049,ivo.brandt49@freemail.example,Ivo,Brandt,Kestrel Analytics,Sales Operations Analyst,NA,80,content,2026-11-03T01:00:00+00:00
+L0050,milo.brandt50@larchlabs.example,Milo,Brandt,Larch Labs Inc,Account Executive,NA,,webinar,2026-11-03T02:00:00+00:00
+L0051,edie.fox51@emberlabs.example,Edie,Fox,Ember Labs,Account Executive,APAC,,webinar,2026-11-03T03:00:00+00:00
+L0052,pia.abbott52@alderlabs.example,Pia,Abbott,Alder Labs Inc,RevOps Manager,NA,900,content,2026-11-03T04:00:00+00:00
+L0053,june.hale53@nimbuslogistics.example,June,Hale,Nimbus Logistics Inc,RevOps Manager,APAC,80,content,2026-11-03T05:00:00+00:00
+L0054,pia.abbott54@fathomsystems.example,Pia,Abbott,"Fathom Systems, LLC",RevOps Manager,APAC,900,content,2026-11-03T06:00:00+00:00
+L0055,gus.diaz55@embersystems.example,Gus,Diaz,Ember Systems Inc,RevOps Manager,NA,,content,2026-11-03T07:00:00+00:00
+L0056,edie.jones56@freemail.example,Edie,Jones,Driftwood Labs,CRO,NA,20,content,2026-11-03T08:00:00+00:00
+L0057,pia.hale57@oxbowlogistics.example,Pia,Hale,"Oxbow Logistics, LLC",Head of Sales,NA,900,content,2026-11-03T09:00:00+00:00
+L0058,june.lund58@fathomlogistics.example,June,Lund,"Fathom Logistics, LLC",Marketing Manager,EMEA,300,demo_request,2026-11-03T10:00:00+00:00
+L0059,ana.fox59@freemail.example,Ana,Fox,"Basalt Logistics, LLC",Data Engineer,NA,80,demo_request,2026-11-03T11:00:00+00:00
+L0060,ivo.fox60@slatelogistics.example,Ivo,Fox,Slate Logistics Inc,Data Engineer,APAC,20,content,2026-11-03T12:00:00+00:00
+L0061,ivo.abbott61@harborlabs.example,Ivo,Abbott,Harbor Labs,VP Revenue Operations,NA,80,webinar,2026-11-03T13:00:00+00:00
+L0062,nia.ito62@ridgesystems.example,Nia,Ito,Ridge Systems,Marketing Manager,EMEA,20,content,2026-11-03T14:00:00+00:00
+L0063,gus.lund63@pinyonlabs.example,Gus,Lund,Pinyon Labs,Data Engineer,EMEA,,webinar,2026-11-03T15:00:00+00:00
+L0064,pia.abbott64@newco64.example,Pia,Abbott,Newco 64,CRO,NA,80,content,2026-11-03T16:00:00+00:00
+L0065,kofi.eriksen65@graniteanalytics.example,Kofi,Eriksen,Granite Analytics,Account Executive,EMEA,80,content,2026-11-03T17:00:00+00:00
+L0066,milo.brandt66@kestrelanalytics.example,Milo,Brandt,Kestrel Analytics,Head of Sales,NA,80,content,2026-11-03T18:00:00+00:00
+L0067,hana.hale67@newco67.example,Hana,Hale,Newco 67,Student,EMEA,80,webinar,2026-11-03T19:00:00+00:00
+L0068,cleo.castro68@pinyonanalytics.example,Cleo,Castro,Pinyon Analytics Inc,RevOps Manager,NA,80,content,2026-11-03T20:00:00+00:00
+L0069,gus.abbott69@freemail.example,Gus,Abbott,Quarry Labs,Data Engineer,EMEA,900,webinar,2026-11-03T21:00:00+00:00
+L0070,ivo.fox70@freemail.example,Ivo,Fox,Ember Systems Inc,Student,NA,,content,2026-11-03T22:00:00+00:00
+L0071,gus.brandt71@indigolabs.example,Gus,Brandt,"Indigo Labs, LLC",Sales Operations Analyst,EMEA,900,content,2026-11-03T23:00:00+00:00
+L0072,june.abbott72@harborlabs.example,June,Abbott,Harbor Labs,Data Engineer,EMEA,,content,2026-11-04T00:00:00+00:00
+L0073,cleo.grant73@newco73.example,Cleo,Grant,Newco 73,CRO,EMEA,900,webinar,2026-11-04T01:00:00+00:00
+L0074,hana.castro74@granitelogistics.example,Hana,Castro,Granite Logistics,RevOps Manager,EMEA,20,demo_request,2026-11-04T02:00:00+00:00
+L0075,edie.diaz75@alderlabs.example,Edie,Diaz,Alder Labs Inc,VP Revenue Operations,NA,80,content,2026-11-04T03:00:00+00:00
+L0076,nia.lund76@freemail.example,Nia,Lund,Nimbus Logistics Inc,RevOps Manager,NA,300,webinar,2026-11-04T04:00:00+00:00
+L0077,ivo.diaz77@freemail.example,Ivo,Diaz,Ember Systems Inc,VP Revenue Operations,NA,,content,2026-11-04T05:00:00+00:00
+L0078,ivo.fox78@freemail.example,Ivo,Fox,Juniper Logistics,Sales Operations Analyst,EMEA,,webinar,2026-11-04T06:00:00+00:00
+L0079,hana.abbott79@newco79.example,Hana,Abbott,Newco 79,Account Executive,NA,20,webinar,2026-11-04T07:00:00+00:00
+L0080,nia.brandt80@larchlabs.example,Nia,Brandt,Larch Labs Inc,Data Engineer,NA,80,content,2026-11-04T08:00:00+00:00
+L0081,kofi.lund81@cobaltlogistics.example,Kofi,Lund,"Cobalt Logistics, LLC",Data Engineer,NA,20,content,2026-11-04T09:00:00+00:00
+L0082,cleo.diaz82@mesasystems.example,Cleo,Diaz,"Mesa Systems, LLC",Sales Operations Analyst,NA,80,webinar,2026-11-04T10:00:00+00:00
+L0083,hana.eriksen83@freemail.example,Hana,Eriksen,Juniper Logistics,Account Executive,NA,,content,2026-11-04T11:00:00+00:00
+L0084,finn.diaz84@tamaracklabs.example,Finn,Diaz,"Tamarack Labs, LLC",VP Revenue Operations,APAC,80,content,2026-11-04T12:00:00+00:00
+L0085,gus.abbott85@newco85.example,Gus,Abbott,Newco 85,Head of Sales,EMEA,20,demo_request,2026-11-04T13:00:00+00:00
+L0086,milo.hale86@newco86.example,Milo,Hale,Newco 86,Marketing Manager,NA,20,webinar,2026-11-04T14:00:00+00:00
+L0087,gus.castro87@freemail.example,Gus,Castro,"Basalt Logistics, LLC",CRO,EMEA,20,content,2026-11-04T15:00:00+00:00
+L0088,lena.fox88@embersystems.example,Lena,Fox,Ember Systems Inc,RevOps Manager,NA,20,content,2026-11-04T16:00:00+00:00
+L0089,lena.grant89@newco89.example,Lena,Grant,Newco 89,RevOps Manager,APAC,80,content,2026-11-04T17:00:00+00:00
+L0090,june.grant90@cobaltanalytics.example,June,Grant,Cobalt Analytics Inc,Student,NA,300,content,2026-11-04T18:00:00+00:00
+L0091,kofi.fox91@freemail.example,Kofi,Fox,"Mesa Labs, LLC",Student,NA,900,webinar,2026-11-04T19:00:00+00:00
+L0092,milo.abbott92@ember-west.example,Milo,Abbott,Ember Labs,Student,NA,20,content,2026-11-04T20:00:00+00:00
+L0093,cleo.jones93@mesalabs.example,Cleo,Jones,"Mesa Labs, LLC",Account Executive,NA,,demo_request,2026-11-04T21:00:00+00:00
+L0094,kofi.eriksen94@quarrylabs.example,Kofi,Eriksen,Quarry Labs,Founder,NA,20,webinar,2026-11-04T22:00:00+00:00
+L0095,pia.lund95@newco95.example,Pia,Lund,Newco 95,Data Engineer,NA,900,content,2026-11-04T23:00:00+00:00
+L0096,pia.castro96@indigolabs.example,Pia,Castro,"Indigo Labs, LLC",Account Executive,NA,,webinar,2026-11-05T00:00:00+00:00
+L0097,kofi.hale97@aldersystems.example,Kofi,Hale,Alder Systems Inc,Founder,NA,,webinar,2026-11-05T01:00:00+00:00
+L0098,finn.diaz98@fathomlogistics.example,Finn,Diaz,"Fathom Logistics, LLC",VP Revenue Operations,EMEA,,content,2026-11-05T02:00:00+00:00
+L0099,nia.brandt99@newco99.example,Nia,Brandt,Newco 99,Account Executive,APAC,20,webinar,2026-11-05T03:00:00+00:00
+L0100,nia.hale100@newco100.example,Nia,Hale,Newco 100,Student,NA,80,webinar,2026-11-05T04:00:00+00:00
+L0101,omar.jones101@newco101.example,Omar,Jones,Newco 101,Sales Operations Analyst,APAC,20,content,2026-11-05T05:00:00+00:00
+L0102,ivo.jones102@slatelogistics.example,Ivo,Jones,Slate Logistics Inc,Account Executive,NA,80,content,2026-11-05T06:00:00+00:00
+L0103,finn.diaz103@pinyonanalytics.example,Finn,Diaz,Pinyon Analytics Inc,Account Executive,APAC,80,content,2026-11-05T07:00:00+00:00
+L0104,milo.eriksen104@newco104.example,Milo,Eriksen,Newco 104,CRO,APAC,80,demo_request,2026-11-05T08:00:00+00:00
+L0105,ben.brandt105@juniperlogistics.example,Ben,Brandt,Juniper Logistics,Sales Operations Analyst,EMEA,300,demo_request,2026-11-05T09:00:00+00:00
+L0106,hana.brandt106@slatelogistics.example,Hana,Brandt,Slate Logistics Inc,Founder,APAC,80,demo_request,2026-11-05T10:00:00+00:00
+L0107,finn.hale107@freemail.example,Finn,Hale,Driftwood Labs,VP Revenue Operations,NA,,content,2026-11-05T11:00:00+00:00
+L0108,ben.fox108@nimbussystems.example,Ben,Fox,Nimbus Systems,VP Revenue Operations,NA,300,demo_request,2026-11-05T12:00:00+00:00
+L0109,gus.abbott109@freemail.example,Gus,Abbott,Slate Analytics Inc,Data Engineer,NA,80,content,2026-11-05T13:00:00+00:00
+L0200,DEV.GRANT9@FREEMAIL.EXAMPLE,Dev,Grant,"Fathom Systems, LLC",Sales Operations Analyst,EMEA,80,content,2026-11-10T00:00:00+00:00
+L0201, ana.grant26@indigosystems.example,Ana,Grant,Indigo Systems Inc,Founder,NA,,demo_request,2026-11-10T01:00:00+00:00
+L0202, hana.ito4@cobaltanalytics.example,Hana,Ito,Cobalt Analytics Inc,CRO,NA,80,webinar,2026-11-10T02:00:00+00:00
+L0203,omar.jones101+demo@newco101.example,Omar,Jones,Newco 101,Sales Operations Analyst,APAC,20,content,2026-11-10T03:00:00+00:00
+L0204, gus.lund63@pinyonlabs.example,Gus,Lund,Pinyon Labs,Data Engineer,EMEA,,webinar,2026-11-10T04:00:00+00:00
+L0205, ivo.fox70@freemail.example,Ivo,Fox,Ember Systems Inc,Student,NA,,content,2026-11-10T05:00:00+00:00
+L0206,ivo.abbott61+demo@harborlabs.example,Ivo,Abbott,Harbor Labs,VP Revenue Operations,NA,80,webinar,2026-11-10T06:00:00+00:00
+L0207, pia.jones8@newco8.example,Pia,Jones,Newco 8,Founder,NA,900,content,2026-11-10T07:00:00+00:00
+L0208,pia.abbott52+demo@alderlabs.example,Pia,Abbott,Alder Labs Inc,RevOps Manager,NA,900,content,2026-11-10T08:00:00+00:00
+L0209,EDIE.ITO12@COBALTANALYTICS.EXAMPLE,Edie,Ito,Cobalt Analytics Inc,VP Revenue Operations,NA,20,webinar,2026-11-10T09:00:00+00:00
+L0300,not-an-email,Lena,Hale,Cobalt Analytics Inc,Student,EMEA,900,content,2026-11-01T00:00:00+00:00
+L0301,missing@domain,Cleo,Castro,"Tamarack Analytics, LLC",Marketing Manager,NA,900,webinar,2026-11-01T01:00:00+00:00

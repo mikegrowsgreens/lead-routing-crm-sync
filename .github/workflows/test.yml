@@ -1,0 +1,16 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose run --rm app -m unittest discover -s tests -v
+      - name: second run writes nothing
+        run: |
+          docker compose run --rm app
+          docker compose run --rm app | grep -E '^crm_written +0$'
+      - name: n8n workflow matches the SQL
+        run: python3 n8n/build.py && git diff --exit-code n8n/

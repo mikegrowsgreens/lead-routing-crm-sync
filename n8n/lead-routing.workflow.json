@@ -1,0 +1,260 @@
+{
+ "id": "leadroutingdemo1",
+ "name": "Lead routing to HubSpot",
+ "nodes": [
+  {
+   "id": "every-15-minutes",
+   "name": "Every 15 minutes",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    300
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 15
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "dedupe-match-score-route",
+   "name": "Dedupe match score route",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    220,
+    300
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "-- email_key: lowercased, trimmed, plus-tags removed. ana+demo@x.example and ANA@x.example are one person.\nUPDATE leads SET\n  email_key = regexp_replace(lower(trim(email)), '\\+[^@]*@', '@'),\n  invalid_reason = CASE WHEN trim(email) !~* '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$' THEN 'bad email' END,\n  duplicate_of = NULL;\n\n-- Keep the earliest lead in each group. First touch wins, so a rerun with newer duplicates never moves the survivor.\nWITH ranked AS (\n  SELECT lead_id, first_value(lead_id) OVER (PARTITION BY email_key ORDER BY created_at, lead_id) AS keep\n  FROM leads WHERE invalid_reason IS NULL\n)\nUPDATE leads l SET duplicate_of = r.keep FROM ranked r WHERE r.lead_id = l.lead_id AND r.keep <> l.lead_id;\n\n\nCREATE OR REPLACE FUNCTION company_key(t text) RETURNS text LANGUAGE sql IMMUTABLE AS $$\n  SELECT trim(regexp_replace(regexp_replace(lower(coalesce(t, '')), '[^a-z0-9 ]', '', 'g'),\n                             '\\m(inc|llc|ltd|corp|corporation|co|company|gmbh)\\M', '', 'g'))\n$$;\n\nDELETE FROM lead_match;\n\nWITH live AS (\n  SELECT lead_id, split_part(email_key, '@', 2) AS domain, company_key(company) AS ckey\n  FROM leads WHERE duplicate_of IS NULL AND invalid_reason IS NULL\n), domains AS (\n  SELECT account_id, domain FROM accounts\n  UNION SELECT account_id, trim(d) FROM accounts, unnest(string_to_array(alt_domains, '|')) d WHERE trim(d) <> ''\n), by_domain AS (\n  -- Free mail never matches an account, whatever domain someone typed on the account record.\n  SELECT l.lead_id, min(d.account_id) AS account_id, count(*) AS n FROM live l JOIN domains d USING (domain)\n  WHERE l.domain NOT IN ('gmail.com', 'outlook.com', 'yahoo.com', 'hotmail.com', 'icloud.com', 'freemail.example')\n  GROUP BY l.lead_id\n), by_name AS (\n  SELECT l.lead_id, min(a.account_id) AS account_id, count(*) AS n\n  FROM live l JOIN accounts a ON company_key(a.name) = l.ckey\n  WHERE l.ckey <> '' GROUP BY l.lead_id\n)\nINSERT INTO lead_match\nSELECT l.lead_id,\n       CASE WHEN d.n = 1 THEN d.account_id WHEN d.n IS NULL AND n.n = 1 THEN n.account_id END,\n       CASE WHEN d.n = 1 THEN 'domain' WHEN d.n > 1 THEN 'ambiguous' WHEN n.n = 1 THEN 'name' WHEN n.n > 1 THEN 'ambiguous' ELSE 'none' END\nFROM live l LEFT JOIN by_domain d USING (lead_id) LEFT JOIN by_name n USING (lead_id);\n\n\nDELETE FROM lead_score;\n\nWITH f AS (\n  SELECT l.lead_id, lower(coalesce(l.title, '')) AS title, coalesce(l.source, '') AS source,\n         coalesce(a.employees, l.employees) AS employees, m.method\n  FROM leads l JOIN lead_match m USING (lead_id) LEFT JOIN accounts a ON a.account_id = m.account_id\n), hits AS (\n  SELECT f.lead_id, r.points, r.label FROM f JOIN score_rules r ON\n       (r.kind = 'title'     AND f.title  ~ r.pattern)\n    OR (r.kind = 'source'    AND f.source ~ r.pattern)\n    OR (r.kind = 'match'     AND f.method ~ r.pattern)\n    OR (r.kind = 'employees' AND f.employees >= r.lo AND (r.hi IS NULL OR f.employees <= r.hi))\n)\nINSERT INTO lead_score\nSELECT f.lead_id, greatest(0, least(100, coalesce(sum(h.points), 0))),\n       coalesce(string_agg(h.label || ' (' || to_char(h.points, 'FMSG990') || ')', '; ' ORDER BY h.points DESC, h.label), 'no signals')\nFROM f LEFT JOIN hits h USING (lead_id) GROUP BY f.lead_id;\n\n\n-- A lead that already has a rep keeps that rep, unless the rep has gone inactive.\nDELETE FROM lead_route r USING leads l WHERE l.lead_id = r.lead_id AND (l.duplicate_of IS NOT NULL OR l.invalid_reason IS NOT NULL);\nDELETE FROM lead_route r USING reps p WHERE p.rep_id = r.owner_id AND NOT p.active;\nDELETE FROM lead_route WHERE queue <> 'rep';\n\n-- 1. Two accounts share the name or domain: a person decides.\nINSERT INTO lead_route (lead_id, queue, reason)\nSELECT lead_id, 'review', 'matches more than one account' FROM lead_match WHERE method = 'ambiguous'\nON CONFLICT DO NOTHING;\n\n-- 2. Below the line: nurture. Nobody gets pinged.\nINSERT INTO lead_route (lead_id, queue, reason)\nSELECT lead_id, 'nurture', 'score ' || score || ' is under 30' FROM lead_score WHERE score < 30\nON CONFLICT DO NOTHING;\n\n-- 3. Known account with an active owner: owner gets it.\nINSERT INTO lead_route (lead_id, owner_id, queue, reason)\nSELECT m.lead_id, a.owner_id, 'rep', 'owns ' || a.name\nFROM lead_match m JOIN accounts a USING (account_id) JOIN reps p ON p.rep_id = a.owner_id AND p.active\nON CONFLICT DO NOTHING;\n\n-- 4. Everyone else: round robin inside territory + segment, continuing from where the pool left off.\nWITH pend AS (\n  SELECT l.lead_id, l.created_at, s.score,\n         coalesce(a.region, l.region) || '/' ||\n         CASE WHEN coalesce(a.employees, l.employees, 0) >= 200 THEN 'mid' ELSE 'smb' END AS pool\n  FROM lead_score s JOIN leads l USING (lead_id) JOIN lead_match m USING (lead_id)\n  LEFT JOIN accounts a ON a.account_id = m.account_id\n  WHERE NOT EXISTS (SELECT 1 FROM lead_route r WHERE r.lead_id = l.lead_id)\n), members AS (\n  SELECT rep_id, territory || '/' || segment AS pool,\n         row_number() OVER (PARTITION BY territory, segment ORDER BY rep_id) - 1 AS slot,\n         count(*) OVER (PARTITION BY territory, segment) AS size\n  FROM reps WHERE active\n), used AS (\n  SELECT pool, count(*) AS n FROM lead_route WHERE pool IS NOT NULL GROUP BY pool\n), queued AS (\n  SELECT p.*, row_number() OVER (PARTITION BY p.pool ORDER BY p.score DESC, p.created_at, p.lead_id) - 1 + coalesce(u.n, 0) AS pos\n  FROM pend p LEFT JOIN used u USING (pool)\n)\nINSERT INTO lead_route (lead_id, owner_id, queue, reason, pool)\nSELECT q.lead_id, m.rep_id, 'rep', 'round robin in ' || q.pool, q.pool\nFROM queued q JOIN members m ON m.pool = q.pool AND m.slot = q.pos % m.size;\n\n-- 5. No pool covers it: review, never dropped.\nINSERT INTO lead_route (lead_id, queue, reason)\nSELECT s.lead_id, 'review', 'no active rep covers this territory and segment' FROM lead_score s\nON CONFLICT DO NOTHING;\n",
+    "options": {
+     "queryBatching": "transaction"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "REPLACE_ME",
+     "name": "Routing Postgres"
+    }
+   },
+   "alwaysOutputData": true
+  },
+  {
+   "id": "leads-that-changed",
+   "name": "Leads that changed",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    440,
+    300
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "WITH p AS (\n  SELECT l.lead_id, jsonb_build_object('email', l.email_key, 'firstname', coalesce(l.first_name, ''), 'lastname', coalesce(l.last_name, ''),\n    'company', coalesce(l.company, ''), 'lead_owner', coalesce(r.owner_id, ''), 'lead_queue', r.queue, 'lead_score', s.score::text,\n    'lead_why', s.why || ' | ' || r.reason) AS payload\n  FROM lead_route r JOIN leads l USING (lead_id) JOIN lead_score s USING (lead_id)\n)\nSELECT p.lead_id, p.payload, md5(p.payload::text) AS payload_hash FROM p\nLEFT JOIN crm_sync c ON c.lead_id = p.lead_id AND c.target = 'n8n'\nWHERE c.payload_hash IS DISTINCT FROM md5(p.payload::text)",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "REPLACE_ME",
+     "name": "Routing Postgres"
+    }
+   }
+  },
+  {
+   "id": "batches-of-100",
+   "name": "Batches of 100",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    660,
+    300
+   ],
+   "parameters": {
+    "batchSize": 100,
+    "options": {}
+   }
+  },
+  {
+   "id": "build-hubspot-batch",
+   "name": "Build HubSpot batch",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    300
+   ],
+   "parameters": {
+    "jsCode": "const rows = $input.all().map(i => i.json);\nreturn [{ json: { rows, body: { inputs: rows.map(r => ({ idProperty: 'email', id: r.payload.email, properties: r.payload })) } } }];"
+   }
+  },
+  {
+   "id": "upsert-contacts",
+   "name": "Upsert contacts",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1100,
+    300
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.hubapi.com/crm/v3/objects/contacts/batch/upsert",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {}
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "REPLACE_ME",
+     "name": "HubSpot token"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 4,
+   "waitBetweenTries": 5000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "keep-confirmed-rows",
+   "name": "Keep confirmed rows",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Only rows HubSpot confirmed get marked. The rest retry on the next run.\nconst sent = $('Build HubSpot batch').item.json.rows;\nconst ok = new Set(($json.results || []).map(r => (r.properties?.email || '').toLowerCase()));\nreturn [{ json: { done: JSON.stringify(sent.filter(r => ok.has(r.payload.email))) } }];"
+   }
+  },
+  {
+   "id": "mark-synced-and-audit",
+   "name": "Mark synced and audit",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    1540,
+    300
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "WITH done AS (\n  SELECT * FROM jsonb_to_recordset($1::jsonb) AS d(lead_id text, payload_hash text, payload jsonb)\n), logged AS (\n  INSERT INTO audit_log (lead_id, action, detail) SELECT lead_id, 'n8n:upsert', payload FROM done\n)\nINSERT INTO crm_sync (lead_id, target, payload_hash) SELECT lead_id, 'n8n', payload_hash FROM done\nON CONFLICT (lead_id, target) DO UPDATE SET payload_hash = EXCLUDED.payload_hash, synced_at = now()",
+    "options": {
+     "queryReplacement": "={{ [$json.done] }}"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "REPLACE_ME",
+     "name": "Routing Postgres"
+    }
+   },
+   "alwaysOutputData": true
+  }
+ ],
+ "connections": {
+  "Every 15 minutes": {
+   "main": [
+    [
+     {
+      "node": "Dedupe match score route",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Dedupe match score route": {
+   "main": [
+    [
+     {
+      "node": "Leads that changed",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leads that changed": {
+   "main": [
+    [
+     {
+      "node": "Batches of 100",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Batches of 100": {
+   "main": [
+    [],
+    [
+     {
+      "node": "Build HubSpot batch",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build HubSpot batch": {
+   "main": [
+    [
+     {
+      "node": "Upsert contacts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Upsert contacts": {
+   "main": [
+    [
+     {
+      "node": "Keep confirmed rows",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Keep confirmed rows": {
+   "main": [
+    [
+     {
+      "node": "Mark synced and audit",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mark synced and audit": {
+   "main": [
+    [
+     {
+      "node": "Batches of 100",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

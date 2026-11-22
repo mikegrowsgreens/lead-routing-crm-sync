@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: demo, POSTGRES_PASSWORD: demo, POSTGRES_DB: routing }
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d routing"]
+      interval: 1s
+      retries: 30
+  app:
+    image: python:3.12-slim
+    working_dir: /app
+    volumes: [".:/app"]
+    environment:
+      DATABASE_URL: postgresql://demo:demo@db:5432/routing
+      HUBSPOT_TOKEN: ${HUBSPOT_TOKEN:-}
+      PYTHONDONTWRITEBYTECODE: "1"
+      PIP_ROOT_USER_ACTION: ignore
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    depends_on: { db: { condition: service_healthy } }
+    entrypoint: ["sh", "-c", "pip install -q -r requirements.txt && exec python \"$$@\"", "--"]
+    command: ["run.py"]
