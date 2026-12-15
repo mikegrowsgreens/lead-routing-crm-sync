@@ -13,7 +13,10 @@ import psycopg
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import run as pipeline  # noqa: E402
-from crm import hubspot  # noqa: E402
+from crm import hubspot, salesforce  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "tests"))
+from sf_fake import ENV, FakeOrg  # noqa: E402
 
 REPS = "rep_id,name,territory,segment,active\n"
 ACCT = "account_id,name,domain,alt_domains,employees,region,industry,owner_id\n"
@@ -185,6 +188,32 @@ class Sync(Case):
         self.assertFalse(self.got)
 
 
+class SalesforceSync(Case):
+    """The real Salesforce writer through the whole pipeline, against a fake org."""
+    LEADS = Sync.LEADS
+
+    def setUp(self):
+        super().setUp()
+        self.org = FakeOrg()
+        p = patch.object(salesforce.urllib.request, "urlopen", side_effect=self.org)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_run_twice_and_salesforce_has_each_lead_once(self):
+        self.assertEqual(self.go(self.LEADS, crm=salesforce.Salesforce(ENV))["crm_written"], 2)
+        self.assertEqual(self.go(self.LEADS, crm=salesforce.Salesforce(ENV))["crm_written"], 0)
+        self.assertEqual(sorted(self.org.leads), ["a@n1.example", "b@n2.example"])
+
+    def test_refused_record_is_audited_with_the_reason_and_retried(self):
+        self.org.reject = {"a@n1.example": "duplicate_rule"}
+        r = self.go(self.LEADS, crm=salesforce.Salesforce(ENV))
+        self.assertEqual((r["crm_written"], r["crm_failed"]), (1, 1))
+        err = self.one("SELECT detail->>'error' FROM audit_log WHERE action = 'salesforce:failed'")[0]
+        self.assertTrue(err.startswith("DUPLICATES_DETECTED"))
+        self.org.reject = {}
+        self.assertEqual(self.go(self.LEADS, crm=salesforce.Salesforce(ENV))["crm_written"], 1)
+
+
 def ok(payloads):
     return {"results": [{"properties": {"email": i["id"]}} for i in payloads["inputs"]]}
 
@@ -207,6 +236,11 @@ class HubSpot(unittest.TestCase):
         err = urllib.error.HTTPError(hubspot.URL, 401, "no", {}, io.BytesIO(b""))
         with patch.object(hubspot, "_post", side_effect=err), self.assertRaises(urllib.error.HTTPError):
             hubspot.upsert(self.ROWS)
+
+    def test_only_allowlisted_properties_are_sent(self):
+        with patch.object(hubspot, "_post", side_effect=ok) as m:
+            hubspot.upsert([{"email": "a@x.example", "ssn": "123-45-6789"}])
+        self.assertEqual(m.call_args.args[0]["inputs"][0]["properties"], {"email": "a@x.example"})
 
     def test_retries_on_429(self):
         err = urllib.error.HTTPError(hubspot.URL, 429, "slow", {}, io.BytesIO(b""))

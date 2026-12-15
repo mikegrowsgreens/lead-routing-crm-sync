@@ -9,7 +9,9 @@ from pathlib import Path
 
 import psycopg
 
-from crm import dry_run, hubspot
+import crm as writers
+from crm import dry_run
+from crm.salesforce import AuthError
 
 HERE = Path(__file__).parent
 DSN = os.environ.get("DATABASE_URL", "postgresql://demo:demo@localhost:5432/routing")
@@ -51,12 +53,14 @@ def sync(cur, crm):
         if known.get(lead_id) != h:
             pending.append((lead_id, h, p))
     confirmed = crm.upsert([p for _, _, p in pending]) if pending else set()
+    errors = getattr(crm, "errors", {})
     written = failed = 0
     for lead_id, h, p in pending:
         ok = p["email"] in confirmed
         written, failed = written + ok, failed + (not ok)
         cur.execute("INSERT INTO audit_log (lead_id, action, detail) VALUES (%s, %s, %s)",
-                    (lead_id, f"{crm.NAME}:{'update' if lead_id in known else 'create'}" if ok else f"{crm.NAME}:failed", json.dumps(p)))
+                    (lead_id, f"{crm.NAME}:{'update' if lead_id in known else 'create'}" if ok else f"{crm.NAME}:failed",
+                     json.dumps(p if ok else {**p, "error": errors.get(p["email"], "not confirmed")})))
         if ok:
             cur.execute("""INSERT INTO crm_sync (lead_id, target, payload_hash) VALUES (%s, %s, %s)
                            ON CONFLICT (lead_id, target) DO UPDATE SET payload_hash = EXCLUDED.payload_hash, synced_at = now()""",
@@ -102,11 +106,15 @@ def _run(conn, data_dir, crm):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--crm", choices=["dry-run", "hubspot"], default="dry-run")
+    ap.add_argument("--crm", choices=writers.CHOICES, help="default: $CRM, else dry-run")
     ap.add_argument("--data", default=str(HERE / "data"))
     a = ap.parse_args()
     with psycopg.connect(DSN) as conn:
-        for k, v in run(conn, a.data, hubspot if a.crm == "hubspot" else dry_run).items():
+        try:
+            result = run(conn, a.data, writers.get(a.crm))
+        except AuthError as e:
+            raise SystemExit(f"salesforce: {e}. Routing was saved; nothing was sent.") from None
+        for k, v in result.items():
             print(f"{k:<12} {v}")
 
 
