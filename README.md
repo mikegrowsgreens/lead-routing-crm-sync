@@ -135,6 +135,6 @@ Same as HubSpot: tested against a fake org that returns the response shapes from
 docker compose run --rm app -m unittest discover -s tests -v
 ```
 
-56 tests. The [routing tests](tests/test_pipeline.py) run against a real Postgres and read like the rules above. The [Salesforce contract tests](tests/test_salesforce.py) cover batching, the duplicate rule, a validation rule, a failed batch, token refresh and the Contact check, with no network.
+55 tests. The [routing tests](tests/test_pipeline.py) run against a real Postgres and read like the rules above. The [Salesforce contract tests](tests/test_salesforce.py) cover batching, the duplicate rule, a validation rule, a failed batch, token refresh and the Contact check, with no network.
 
 Built by [Mike Paulus](https://mikegrowsgreens.com) with Claude Code. MIT license.
