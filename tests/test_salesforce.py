@@ -3,7 +3,6 @@ import json
 import os
 import sys
 import unittest
-import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
@@ -99,7 +98,28 @@ class PerRecordErrors(Base):
         self.assertEqual(self.sf.errors, {})
 
 
+class Network(Base):
+    def test_timeout_fails_one_batch_not_the_run(self):
+        real, n = self.org.__call__, iter(range(100))
+
+        def flaky(req, timeout=None):
+            if "/Lead/" in req.full_url and next(n) == 0:
+                raise TimeoutError("timed out")
+            return real(req, timeout)
+        with patch.object(salesforce.urllib.request, "urlopen", side_effect=flaky):
+            done = self.sf.upsert(ROWS)
+        self.assertEqual(len(done), 250)
+        self.assertIsNone(self.sf.fatal)
+        self.assertEqual(self.sf.errors["p0@x.example"], "batch failed: TimeoutError")
+
+
 class Contacts(Base):
+    def test_contact_lookup_is_chunked_to_keep_the_url_short(self):
+        self.sf.upsert(ROWS[:200])
+        queries = [r for r in self.org.requests if "/query" in r.full_url]
+        self.assertEqual(len(queries), 2)
+        self.assertTrue(all(len(r.full_url) < 16000 for r in queries))
+
     def test_existing_contact_is_updated_not_duplicated_as_a_lead(self):
         self.org.contacts = {"p1@x.example": ["003C1"]}
         self.assertEqual(len(self.sf.upsert(ROWS[:3])), 3)
@@ -123,25 +143,40 @@ class Auth(Base):
 
     def test_token_that_fails_after_refresh_stops_the_run(self):
         self.org.revoked = True
-        with self.assertRaises(salesforce.AuthError):
-            self.sf.upsert(ROWS[:1])
+        self.assertEqual(self.sf.upsert(ROWS[:1]), set())
+        self.assertEqual(self.sf.fatal, "Salesforce rejected a fresh token")
         self.assertEqual(self.org.logins, 2)
 
     def test_bad_client_secret_stops_before_any_write(self):
         sf = salesforce.Salesforce({**ENV, "SF_CLIENT_SECRET": "wrong"})
-        with self.assertRaises(salesforce.AuthError):
-            sf.upsert(ROWS[:1])
+        self.assertEqual(sf.upsert(ROWS[:1]), set())
+        self.assertIn("token request failed with 400", sf.fatal)
         self.assertEqual(self.upserts(), [])
 
     def test_no_credentials_means_no_request(self):
-        with self.assertRaises(salesforce.AuthError):
-            salesforce.Salesforce({}).upsert(ROWS[:1])
+        sf = salesforce.Salesforce({})
+        sf.upsert(ROWS[:1])
+        self.assertIn("set SF_DOMAIN", sf.fatal)
         self.assertEqual(self.org.requests, [])
 
-    def test_api_limit_stops_the_run(self):
-        self.org.fail = {1: 403}
-        with self.assertRaises(urllib.error.HTTPError):
+    def test_plain_http_domain_is_refused_before_the_secret_is_sent(self):
+        sf = salesforce.Salesforce({**ENV, "SF_DOMAIN": "http://demo-org.my.salesforce.com"})
+        sf.upsert(ROWS[:1])
+        self.assertIn("https", sf.fatal)
+        self.assertEqual(self.org.requests, [])
+
+    def test_token_response_without_a_token_is_an_auth_error(self):
+        with patch.object(salesforce.urllib.request, "urlopen", side_effect=lambda *a, **k: FakeOrg._ok({"error": "x"})):
             self.sf.upsert(ROWS[:1])
+        self.assertEqual(self.sf.fatal, "token response had no access_token")
+
+    def test_api_limit_stops_the_run_but_keeps_what_was_confirmed(self):
+        self.org.fail = {2: 403}
+        done = self.sf.upsert(ROWS)
+        self.assertEqual(len(done), 200)
+        self.assertEqual(len(self.upserts()), 2)  # batch 3 never sent
+        self.assertEqual(self.sf.fatal, "HTTP 403 on batch 2")
+        self.assertEqual(self.sf.errors["p449@x.example"], "run stopped: HTTP 403 on batch 2")
 
     def test_503_is_retried(self):
         self.org.fail = {1: 503}

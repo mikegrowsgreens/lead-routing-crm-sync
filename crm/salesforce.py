@@ -20,6 +20,7 @@ import urllib.parse
 import urllib.request
 
 BATCH = 200  # sObject Collections limit
+LOOKUP = 100  # emails per Contact query, keeps the GET URL well under the 16K limit
 
 # payload key -> Salesforce field. Anything not listed here is never sent.
 LEAD_FIELDS = {
@@ -56,12 +57,15 @@ class Salesforce:
         self.lead_key = env.get("SF_LEAD_KEY") or "Lead_Key__c"
         self.token = self.instance = None
         self.errors: dict[str, str] = {}
+        self.fatal: str | None = None  # set when the run had to stop early; run.py exits non-zero
 
     # --- transport -------------------------------------------------------------------------------
 
     def _login(self):
         if not (self.domain and self.client_id and self.client_secret):
             raise AuthError("set SF_DOMAIN, SF_CLIENT_ID and SF_CLIENT_SECRET")
+        if not self.domain.startswith("https://"):
+            raise AuthError("SF_DOMAIN must start with https://")
         body = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": self.client_id,
                                        "client_secret": self.client_secret}).encode()
         req = urllib.request.Request(f"{self.domain}/services/oauth2/token", data=body, method="POST",
@@ -71,6 +75,10 @@ class Salesforce:
                 tok = json.load(r)
         except urllib.error.HTTPError as e:
             raise AuthError(f"token request failed with {e.code}") from e
+        except (OSError, ValueError) as e:
+            raise AuthError(f"token request failed: {type(e).__name__}") from e
+        if not tok.get("access_token"):
+            raise AuthError("token response had no access_token")
         self.token, self.instance = tok["access_token"], tok.get("instance_url") or self.domain
 
     def _call(self, method, path, body=None, tries=4):
@@ -106,10 +114,11 @@ class Salesforce:
 
     def _contacts(self, emails):
         """email -> [Contact Id] for the emails that already exist as Contacts."""
-        q = f"SELECT Id, Email FROM Contact WHERE Email IN ({', '.join(soql_quote(e) for e in emails)})"
         found: dict[str, list[str]] = {}
-        for r in self._call("GET", "/query?q=" + urllib.parse.quote(q))["records"]:
-            found.setdefault((r.get("Email") or "").lower(), []).append(r["Id"])
+        for i in range(0, len(emails), LOOKUP):
+            q = f"SELECT Id, Email FROM Contact WHERE Email IN ({', '.join(soql_quote(e) for e in emails[i:i + LOOKUP])})"
+            for r in self._call("GET", "/query?q=" + urllib.parse.quote(q))["records"]:
+                found.setdefault((r.get("Email") or "").lower(), []).append(r["Id"])
         return found
 
     def lead_record(self, p):
@@ -155,17 +164,34 @@ class Salesforce:
             self._collect([p["email"] for p in leads], res, done)
 
     def upsert(self, payloads):
-        """Return the emails Salesforce confirmed. Only those get marked as synced."""
-        self.errors = {}
+        """Return the emails Salesforce confirmed. Only those get marked as synced.
+
+        Never raises for a Salesforce problem: what was confirmed before a failure still has to
+        reach the audit log. A failure that would hit every batch sets self.fatal and stops.
+        """
+        self.errors, self.fatal = {}, None
         done: set[str] = set()
         for i in range(0, len(payloads), BATCH):
             chunk = payloads[i:i + BATCH]
             try:
                 self._batch(chunk, done)
+                continue
+            except AuthError as e:
+                self.fatal = str(e)
             except urllib.error.HTTPError as e:
-                if e.code == 403:
-                    raise  # missing permission or API limit hit: every batch would fail
-                print(f"  batch {i // BATCH + 1} failed with {e.code}; those rows retry next run")
-                for p in chunk:
-                    self.errors.setdefault(p["email"], f"batch failed with HTTP {e.code}")
+                if e.code == 403:  # missing permission or API limit hit: every batch would fail
+                    self.fatal = f"HTTP 403 on batch {i // BATCH + 1}"
+                else:
+                    reason = f"batch failed with HTTP {e.code}"
+            except OSError as e:  # network down, DNS, timeout
+                reason = f"batch failed: {type(e).__name__}"
+            if self.fatal:
+                for p in payloads[i:]:
+                    if p["email"] not in done:
+                        self.errors.setdefault(p["email"], f"run stopped: {self.fatal}")
+                break
+            print(f"  batch {i // BATCH + 1}: {reason}; those rows retry next run")
+            for p in chunk:
+                if p["email"] not in done:
+                    self.errors.setdefault(p["email"], reason)
         return done

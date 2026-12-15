@@ -213,6 +213,16 @@ class SalesforceSync(Case):
         self.org.reject = {}
         self.assertEqual(self.go(self.LEADS, crm=salesforce.Salesforce(ENV))["crm_written"], 1)
 
+    def test_run_stopped_by_salesforce_still_audits_what_was_written(self):
+        leads = "".join(lead(f"L{i}", f"p{i}@n{i}.example", at=f"2026-11-01T{i // 60:02}:{i % 60:02}:00Z") for i in range(1, 251))
+        self.org.fail = {2: 403}
+        sf = salesforce.Salesforce(ENV)
+        r = self.go(leads, crm=sf)
+        self.assertEqual((r["crm_written"], r["crm_failed"]), (200, 50))
+        self.assertEqual(sf.fatal, "HTTP 403 on batch 2")
+        self.assertEqual(self.one("SELECT count(*) FROM audit_log WHERE action = 'salesforce:create'")[0], 200)
+        self.assertEqual(self.one("SELECT count(*) FROM crm_sync WHERE target = 'salesforce'")[0], 200)
+
 
 def ok(payloads):
     return {"results": [{"properties": {"email": i["id"]}} for i in payloads["inputs"]]}

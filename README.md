@@ -103,7 +103,7 @@ What [`crm/salesforce.py`](crm/salesforce.py) does, per batch of 200 (the sObjec
 3. Sends `allOrNone: false`, so a duplicate rule or validation rule refuses one record, not the batch. The refusal reason (`DUPLICATES_DETECTED: ...`) goes into the audit log and the row retries next run.
 4. Sends `Sforce-Auto-Assign: FALSE` so lead assignment rules don't re-route what this already routed.
 
-Auth is the OAuth client credentials flow. An expired token gets refreshed once. A second 401, a bad secret or a 403 (permissions or API limit) stops the run, because every batch would fail the same way. 502 and 503 are retried with backoff. Routing is saved either way.
+Auth is the OAuth client credentials flow, https only. An expired token gets refreshed once. A second 401, a bad secret or a 403 (permissions or API limit) stops the run, because every batch would fail the same way. It still audits and marks what Salesforce already confirmed, then exits non-zero. 502 and 503 are retried with backoff. A timeout or network error fails that batch only. Routing is saved either way.
 
 ### Setting up the org
 
@@ -115,6 +115,7 @@ Auth is the OAuth client credentials flow. An expired token gets refreshed once.
 ### What it doesn't do yet
 
 - `lead_owner` is this repo's rep id, written to `Lead_Owner__c`. It doesn't set the real `OwnerId`. That needs a rep id → User Id map, read from Salesforce each run.
+- Leads already in your org without `Lead_Key__c` aren't matched. A duplicate rule will refuse the new one (and the audit log says so); without one you get a second Lead. Backfill `Lead_Key__c` with the lowercased email before the first real run.
 - No Account writes. A matched account here is a CSV row, not a Salesforce Id, and creating Accounts from raw leads is conversion's job.
 - No Bulk API. Collections is fine at hundreds of rows. At tens of thousands, Bulk API 2.0 is the right call.
 - JWT bearer auth isn't wired up. It needs a signing library; client credentials needs none.
@@ -134,6 +135,6 @@ Same as HubSpot: tested against a fake org that returns the response shapes from
 docker compose run --rm app -m unittest discover -s tests -v
 ```
 
-50 tests. The [routing tests](tests/test_pipeline.py) run against a real Postgres and read like the rules above. The [Salesforce contract tests](tests/test_salesforce.py) cover batching, the duplicate rule, a validation rule, a failed batch, token refresh and the Contact check, with no network.
+56 tests. The [routing tests](tests/test_pipeline.py) run against a real Postgres and read like the rules above. The [Salesforce contract tests](tests/test_salesforce.py) cover batching, the duplicate rule, a validation rule, a failed batch, token refresh and the Contact check, with no network.
 
 Built by [Mike Paulus](https://mikegrowsgreens.com) with Claude Code. MIT license.

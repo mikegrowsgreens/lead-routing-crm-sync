@@ -11,7 +11,6 @@ import psycopg
 
 import crm as writers
 from crm import dry_run
-from crm.salesforce import AuthError
 
 HERE = Path(__file__).parent
 DSN = os.environ.get("DATABASE_URL", "postgresql://demo:demo@localhost:5432/routing")
@@ -110,12 +109,12 @@ def main():
     ap.add_argument("--data", default=str(HERE / "data"))
     a = ap.parse_args()
     with psycopg.connect(DSN) as conn:
-        try:
-            result = run(conn, a.data, writers.get(a.crm))
-        except AuthError as e:
-            raise SystemExit(f"salesforce: {e}. Routing was saved; nothing was sent.") from None
-        for k, v in result.items():
+        writer = writers.get(a.crm)
+        for k, v in run(conn, a.data, writer).items():
             print(f"{k:<12} {v}")
+    fatal = getattr(writer, "fatal", None)
+    if fatal:
+        raise SystemExit(f"{writer.NAME}: {fatal}. Routing and the audit log were saved; unsent rows retry next run.")
 
 
 if __name__ == "__main__":
