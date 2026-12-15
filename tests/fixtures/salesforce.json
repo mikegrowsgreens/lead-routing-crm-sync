@@ -1,0 +1,36 @@
+{
+  "_note": "Response bodies shaped after the Salesforce REST API docs (OAuth token, SOQL query, sObject Collections upsert/update, error envelopes). Not captured from a live org. Ids and URLs are fake.",
+  "token": {
+    "access_token": "00Dxx0000000000!FAKE.TOKEN",
+    "instance_url": "https://demo-org.my.salesforce.com",
+    "id": "https://login.salesforce.com/id/00Dxx0000000000EAA/005xx000001X8UzAAK",
+    "token_type": "Bearer",
+    "issued_at": "1765800000000",
+    "signature": "FAKE="
+  },
+  "bad_client": {"error": "invalid_client", "error_description": "invalid client credentials"},
+  "invalid_session": [{"message": "Session expired or invalid", "errorCode": "INVALID_SESSION_ID"}],
+  "request_limit": [{"message": "TotalRequests Limit exceeded.", "errorCode": "REQUEST_LIMIT_EXCEEDED"}],
+  "server_error": [{"message": "An unexpected error occurred.", "errorCode": "UNKNOWN_EXCEPTION"}],
+  "created": {"id": "00Qxx0000000001AAA", "success": true, "errors": [], "created": true},
+  "updated": {"id": "00Qxx0000000001AAA", "success": true, "errors": [], "created": false},
+  "contact_updated": {"id": "003xx0000000001AAA", "success": true, "errors": []},
+  "duplicate_rule": {
+    "success": false,
+    "errors": [{
+      "statusCode": "DUPLICATES_DETECTED",
+      "message": "You're creating a duplicate record. We recommend you use an existing record instead.",
+      "fields": [],
+      "duplicateResult": {
+        "allowSave": false, "duplicateRule": "Standard_Lead_Duplicate_Rule", "duplicateRuleEntityType": "Lead",
+        "errorMessage": "You're creating a duplicate record. We recommend you use an existing record instead.",
+        "matchResults": [{"entityType": "Lead", "matchEngine": "FuzzyMatchEngine", "rule": "Standard_Lead_Match_Rule_v1_0",
+                          "size": 1, "success": true, "matchRecords": [{"record": {"attributes": {"type": "Lead"}, "Id": "00Qxx0000000099AAA"}}]}]
+      }
+    }]
+  },
+  "validation_rule": {
+    "success": false,
+    "errors": [{"statusCode": "FIELD_CUSTOM_VALIDATION_EXCEPTION", "message": "Lead Score must be between 0 and 100", "fields": ["Lead_Score__c"]}]
+  }
+}

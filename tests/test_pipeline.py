@@ -13,7 +13,10 @@ import psycopg
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import run as pipeline  # noqa: E402
-from crm import hubspot  # noqa: E402
+from crm import hubspot, salesforce  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "tests"))
+from sf_fake import ENV, FakeOrg  # noqa: E402
 
 REPS = "rep_id,name,territory,segment,active\n"
 ACCT = "account_id,name,domain,alt_domains,employees,region,industry,owner_id\n"
@@ -185,6 +188,42 @@ class Sync(Case):
         self.assertFalse(self.got)
 
 
+class SalesforceSync(Case):
+    """The real Salesforce writer through the whole pipeline, against a fake org."""
+    LEADS = Sync.LEADS
+
+    def setUp(self):
+        super().setUp()
+        self.org = FakeOrg()
+        p = patch.object(salesforce.urllib.request, "urlopen", side_effect=self.org)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_run_twice_and_salesforce_has_each_lead_once(self):
+        self.assertEqual(self.go(self.LEADS, crm=salesforce.Salesforce(ENV))["crm_written"], 2)
+        self.assertEqual(self.go(self.LEADS, crm=salesforce.Salesforce(ENV))["crm_written"], 0)
+        self.assertEqual(sorted(self.org.leads), ["a@n1.example", "b@n2.example"])
+
+    def test_refused_record_is_audited_with_the_reason_and_retried(self):
+        self.org.reject = {"a@n1.example": "duplicate_rule"}
+        r = self.go(self.LEADS, crm=salesforce.Salesforce(ENV))
+        self.assertEqual((r["crm_written"], r["crm_failed"]), (1, 1))
+        err = self.one("SELECT detail->>'error' FROM audit_log WHERE action = 'salesforce:failed'")[0]
+        self.assertTrue(err.startswith("DUPLICATES_DETECTED"))
+        self.org.reject = {}
+        self.assertEqual(self.go(self.LEADS, crm=salesforce.Salesforce(ENV))["crm_written"], 1)
+
+    def test_run_stopped_by_salesforce_still_audits_what_was_written(self):
+        leads = "".join(lead(f"L{i}", f"p{i}@n{i}.example", at=f"2026-11-01T{i // 60:02}:{i % 60:02}:00Z") for i in range(1, 251))
+        self.org.fail = {2: 403}
+        sf = salesforce.Salesforce(ENV)
+        r = self.go(leads, crm=sf)
+        self.assertEqual((r["crm_written"], r["crm_failed"]), (200, 50))
+        self.assertEqual(sf.fatal, "HTTP 403 on batch 2")
+        self.assertEqual(self.one("SELECT count(*) FROM audit_log WHERE action = 'salesforce:create'")[0], 200)
+        self.assertEqual(self.one("SELECT count(*) FROM crm_sync WHERE target = 'salesforce'")[0], 200)
+
+
 def ok(payloads):
     return {"results": [{"properties": {"email": i["id"]}} for i in payloads["inputs"]]}
 
@@ -207,6 +246,11 @@ class HubSpot(unittest.TestCase):
         err = urllib.error.HTTPError(hubspot.URL, 401, "no", {}, io.BytesIO(b""))
         with patch.object(hubspot, "_post", side_effect=err), self.assertRaises(urllib.error.HTTPError):
             hubspot.upsert(self.ROWS)
+
+    def test_only_allowlisted_properties_are_sent(self):
+        with patch.object(hubspot, "_post", side_effect=ok) as m:
+            hubspot.upsert([{"email": "a@x.example", "ssn": "123-45-6789"}])
+        self.assertEqual(m.call_args.args[0]["inputs"][0]["properties"], {"email": "a@x.example"})
 
     def test_retries_on_429(self):
         err = urllib.error.HTTPError(hubspot.URL, 429, "slow", {}, io.BytesIO(b""))

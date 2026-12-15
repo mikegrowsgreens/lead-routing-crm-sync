@@ -12,7 +12,13 @@ services:
     volumes: [".:/app"]
     environment:
       DATABASE_URL: postgresql://demo:demo@db:5432/routing
+      CRM: ${CRM:-}
       HUBSPOT_TOKEN: ${HUBSPOT_TOKEN:-}
+      SF_DOMAIN: ${SF_DOMAIN:-}
+      SF_CLIENT_ID: ${SF_CLIENT_ID:-}
+      SF_CLIENT_SECRET: ${SF_CLIENT_SECRET:-}
+      SF_API_VERSION: ${SF_API_VERSION:-}
+      SF_LEAD_KEY: ${SF_LEAD_KEY:-}
       PYTHONDONTWRITEBYTECODE: "1"
       PIP_ROOT_USER_ACTION: ignore
       PIP_DISABLE_PIP_VERSION_CHECK: "1"

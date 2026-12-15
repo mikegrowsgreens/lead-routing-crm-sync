@@ -1,6 +1,6 @@
 # lead-routing-crm-sync
 
-Takes messy leads, dedupes them, matches them to accounts, scores them in SQL, picks an owner and writes to HubSpot. Run it twice and nothing doubles.
+Takes messy leads, dedupes them, matches them to accounts, scores them in SQL, picks an owner and writes to HubSpot or Salesforce. Run it twice and nothing doubles.
 
 You need Docker. No API keys, because the default is a dry run.
 
@@ -52,12 +52,15 @@ flowchart LR
 | Match | [`sql/03_match.sql`](sql/03_match.sql) | Email domain, then company name. Free mail never matches by domain. Two possible accounts means a person decides |
 | Score | [`sql/04_score.sql`](sql/04_score.sql) | Rules live in a table. Every score carries its reasons |
 | Route | [`sql/05_route.sql`](sql/05_route.sql) | Account owner first, then round robin by territory and segment. Under 30 points goes to nurture |
-| Sync | [`run.py`](run.py) | Hashes each payload and sends only what changed |
+| Sync | [`run.py`](run.py), [`crm/`](crm) | Hashes each payload and sends only what changed. One writer interface, CRM picked by `--crm` or `CRM` |
 
 - **Nothing is dropped.** A lead nobody covers goes to review with the reason written down.
 - **Reps keep their leads.** Adding a rep doesn't reshuffle anyone. If a rep goes inactive, their leads move on the next run.
 - **A CRM failure doesn't undo routing.** Only rows the CRM confirms are marked as synced. The rest retry next time.
 - **One run at a time.** A Postgres lock covers the whole run, including the CRM write.
+- **Every write is in the audit log.** Successes and failures, with the CRM's reason when it refuses a record.
+- **Only listed fields go out.** Each writer has a field allowlist. Anything else in a payload is dropped.
+- **Dry run unless you say otherwise.** No `--crm` and no `CRM` means nothing leaves the machine.
 
 ## What broke
 
@@ -84,12 +87,41 @@ I've tested this against mocked responses. It hasn't run against a live HubSpot 
 
 I ran it in Docker against a fake HubSpot that refused one contact. It sent 110 in two batches, marked 109, and the second run retried only the refused one.
 
-## What I'd change for Salesforce
+## Salesforce
 
-- Upsert on an external ID field, through the Composite or Bulk API.
-- Check for an existing Contact before creating a Lead, and write to the Contact if there is one.
-- Set the real `OwnerId` and turn off the assignment rules, so two systems aren't both routing.
-- Read owners and territories from Salesforce each run. Here they're CSVs.
+```bash
+CRM=salesforce SF_DOMAIN=https://yourco.my.salesforce.com SF_CLIENT_ID=... SF_CLIENT_SECRET=... \
+  docker compose run --rm app
+```
+
+Or copy [`.env.example`](.env.example) to `.env` and fill it in. `--crm salesforce` works too and beats the env var.
+
+What [`crm/salesforce.py`](crm/salesforce.py) does, per batch of 200 (the sObject Collections limit):
+
+1. Looks up Contacts with the same email. If there's one, it updates that Contact's routing fields and makes no Lead. If there are two, the row fails and a person decides.
+2. Upserts everyone else as a Lead on an External ID field, `Lead_Key__c`, holding the normalised email. Running it twice updates the same Leads. Nothing doubles.
+3. Sends `allOrNone: false`, so a duplicate rule or validation rule refuses one record, not the batch. The refusal reason (`DUPLICATES_DETECTED: ...`) goes into the audit log and the row retries next run.
+4. Sends `Sforce-Auto-Assign: FALSE` so lead assignment rules don't re-route what this already routed.
+
+Auth is the OAuth client credentials flow, https only. An expired token gets refreshed once. A second 401, a bad secret or a 403 (permissions or API limit) stops the run, because every batch would fail the same way. It still audits and marks what Salesforce already confirmed, then exits non-zero. 502 and 503 are retried with backoff. A timeout or network error fails that batch only. Routing is saved either way.
+
+### Setting up the org
+
+1. **Fields.** On Lead, add `Lead_Key__c` (Text 255, **External ID**, **Unique**, case-insensitive), `Lead_Owner__c` (Text 64), `Lead_Queue__c` (Text 16), `Lead_Score__c` (Number 3,0) and `Lead_Why__c` (Long Text). Add the last four to Contact too. Use a different key field name with `SF_LEAD_KEY`.
+2. **Connected App.** Setup → App Manager → New Connected App. Enable OAuth, add the `api` scope, tick **Enable Client Credentials Flow**. Then Manage → Edit Policies → set **Run As** to an integration user.
+3. **Integration user.** Give it a permission set with read/edit on Lead and Contact and edit access to the five fields. Nothing else.
+4. **Credentials.** Copy the consumer key and secret into `SF_CLIENT_ID` and `SF_CLIENT_SECRET`. `SF_DOMAIN` is your My Domain URL. Client credentials doesn't work against `login.salesforce.com`.
+
+### What it doesn't do yet
+
+- `lead_owner` is this repo's rep id, written to `Lead_Owner__c`. It doesn't set the real `OwnerId`. That needs a rep id → User Id map, read from Salesforce each run.
+- Leads already in your org without `Lead_Key__c` aren't matched. A duplicate rule will refuse the new one (and the audit log says so); without one you get a second Lead. Backfill `Lead_Key__c` with the lowercased email before the first real run.
+- No Account writes. A matched account here is a CSV row, not a Salesforce Id, and creating Accounts from raw leads is conversion's job.
+- No Bulk API. Collections is fine at hundreds of rows. At tens of thousands, Bulk API 2.0 is the right call.
+- JWT bearer auth isn't wired up. It needs a signing library; client credentials needs none.
+- The n8n workflow is still HubSpot only.
+
+Same as HubSpot: tested against a fake org that returns the response shapes from Salesforce's docs ([`tests/fixtures/salesforce.json`](tests/fixtures/salesforce.json)). It hasn't run against a live org yet.
 
 ## Where it's weak
 
@@ -103,6 +135,6 @@ I ran it in Docker against a fake HubSpot that refused one contact. It sent 110 
 docker compose run --rm app -m unittest discover -s tests -v
 ```
 
-25 tests against a real Postgres. The [routing tests](tests/test_pipeline.py) read like the rules above.
+55 tests. The [routing tests](tests/test_pipeline.py) run against a real Postgres and read like the rules above. The [Salesforce contract tests](tests/test_salesforce.py) cover batching, the duplicate rule, a validation rule, a failed batch, token refresh and the Contact check, with no network.
 
 Built by [Mike Paulus](https://mikegrowsgreens.com) with Claude Code. MIT license.
